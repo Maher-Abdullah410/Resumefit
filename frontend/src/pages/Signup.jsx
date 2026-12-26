@@ -1,34 +1,116 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api } from '../lib/api.js'
-import { useAuth } from '../context/AuthContext.jsx'
 import { PageLayout } from '../components/SiteLayout.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
+import { api } from '../services/api.js'
 
 export default function Signup() {
-  const { login } = useAuth(); const nav = useNavigate()
-  const [f, setF] = useState({ full_name: '', email: '', password: '', consent: false }); const [error, setError] = useState('')
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
   const submit = async (e) => {
-    e.preventDefault(); setError('')
-    try { await api.register(f); await login(f.email, f.password); nav('/dashboard') } catch (err) { setError(err.message) }
+    e.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await api.register({ full_name: fullName, email, password, consent })
+      await login(email, password)
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      const detail = err.details?.[0]?.issue
+      setError(detail ? `${err.message} (${detail})` : err.message)
+    } finally {
+      setBusy(false)
+    }
   }
+
   return (
     <PageLayout>
-      <main className="mx-auto max-w-md px-5 py-16">
-        <section className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
-          <div className="mb-7 flex rounded-xl bg-slate-100 p-1 text-sm font-semibold"><Link to="/login" className="flex-1 rounded-lg py-2.5 text-center text-slate-600 hover:text-indigo-700">Log in</Link><Link to="/signup" className="flex-1 rounded-lg bg-white py-2.5 text-center text-indigo-700 shadow-sm">Sign up</Link></div>
-          <h1 className="text-2xl font-black">Create your account</h1><p className="mt-2 text-sm text-slate-600">Save analyses and come back to your results anytime.</p>
+      <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
+        <div className="rf-card p-6 sm:p-8">
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white">Create your account</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Start with 3 free ATS analyses per month and the Beginner Resume Builder.
+          </p>
+
+          {error && (
+            <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+              {error}
+            </p>
+          )}
+
           <form onSubmit={submit} className="mt-6 space-y-4">
-            <label className="block text-sm font-semibold">Full name<input className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" autoComplete="name" placeholder="Your name" value={f.full_name} onChange={set('full_name')} required /></label>
-            <label className="block text-sm font-semibold">Email<input className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" type="email" autoComplete="email" placeholder="name@example.com" value={f.email} onChange={set('email')} required /></label>
-            <label className="block text-sm font-semibold">Password<input className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" type="password" autoComplete="new-password" placeholder="At least 8 characters" value={f.password} onChange={set('password')} required /></label>
-            <label className="flex items-start gap-2 text-sm leading-5 text-slate-600"><input type="checkbox" className="mt-1 accent-indigo-600" checked={f.consent} onChange={set('consent')} required /> I agree to the <Link className="text-indigo-700 underline" to="/privacy">Privacy Policy</Link> and consent to processing of my resume text for analysis.</label>
-            {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-            <button className="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-700">Create account</button>
+            <div>
+              <label htmlFor="signup-name" className="mb-1 block text-sm font-medium">Full name</label>
+              <input
+                id="signup-name"
+                required
+                className="rf-input"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Maher Abdullah"
+              />
+            </div>
+            <div>
+              <label htmlFor="signup-email" className="mb-1 block text-sm font-medium">Email</label>
+              <input
+                id="signup-email"
+                type="email"
+                required
+                className="rf-input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+            </div>
+            <div>
+              <label htmlFor="signup-password" className="mb-1 block text-sm font-medium">Password</label>
+              <input
+                id="signup-password"
+                type="password"
+                required
+                className="rf-input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters with letters & digits"
+              />
+            </div>
+
+            <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+              <input
+                type="checkbox"
+                required
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-0.5 size-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span>
+                I consent to ResumeFit processing and encrypting (AES-256) my resume data. I understand that ATS scores are estimates and that resumes may be reviewed in limited masked/audited cases for quality and support.{' '}
+                <Link to="/privacy" className="font-semibold text-indigo-600 underline dark:text-indigo-400">
+                  Privacy Policy
+                </Link>
+              </span>
+            </label>
+
+            <button type="submit" disabled={busy} className="rf-btn-primary w-full py-3">
+              {busy ? 'Creating account…' : 'Create free account'}
+            </button>
           </form>
-          <p className="mt-5 text-center text-sm text-slate-600">Already registered? <Link className="font-semibold text-indigo-700 hover:underline" to="/login">Log in</Link></p>
-        </section>
-      </main>
+
+          <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
+            Already have an account?{' '}
+            <Link to="/login" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+              Log in
+            </Link>
+          </p>
+        </div>
+      </div>
     </PageLayout>
   )
 }

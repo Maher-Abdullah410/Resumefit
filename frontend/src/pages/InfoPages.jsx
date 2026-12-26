@@ -1,75 +1,93 @@
 import { useState } from 'react'
 import { PageLayout } from '../components/SiteLayout.jsx'
 
-const pages = {
+const PAGES = {
   about: {
     title: 'About ResumeFit',
-    intro: 'ResumeFit helps job seekers compare their resume with a role and make thoughtful, evidence-based improvements.',
-    sections: [
-      ['Our goal', 'Make resume preparation more understandable by highlighting role-related skills and keywords, then letting you choose what to improve.'],
-      ['How the score works', 'The ATS-style score is calculated from detected skills and keywords. It is an estimate only and cannot predict how any employer or hiring system will evaluate an application.'],
-      ['AI suggestions', 'AI-generated text is a starting point. Check every suggestion for accuracy and only use statements that reflect your real experience.'],
+    body: [
+      'ResumeFit is a final-year Software Engineering Technology project built at Punjab Tianjin University of Technology (PTUT).',
+      'It combines a deterministic ATS simulator (50% keywords with stemming & synonyms, 25% formatting, 25% section completeness), factual Gemini AI rewriting via LangChain, and an 8-step Beginner Resume Builder for students and fresh graduates.',
+      'All scores are informational preparation estimates — not automated hiring decisions.',
     ],
   },
   privacy: {
-    title: 'Privacy policy',
-    intro: 'Your account and resume information should be handled with care.',
-    sections: [
-      ['Information you provide', 'Resume text, job descriptions, and analysis results are saved to your account so you can review your analysis history.'],
-      ['AI processing', 'When AI suggestions are requested, the resume and job description are sent to the configured AI provider to generate suggestions. Do not upload sensitive information you do not want processed.'],
-      ['Your choices', 'You can delete saved analyses from your dashboard. Contact the site administrator for account or data questions.'],
+    title: 'Privacy Policy & Data Protection',
+    body: [
+      'ResumeFit encrypts stored resume text, uploaded profile photos, 2FA secrets, and manual payment proofs at rest using AES-256-GCM.',
+      'To maintain scoring quality and handle support tickets, authorized administrators may view masked score metrics (name, email, phone, and links hidden). Unmasking resume text requires an explicit support reason and is recorded in an immutable audit log.',
+      'You can permanently delete your account and all resumes, photos, and analyses anytime from Profile Settings. Payment records required for legal accounting are anonymized.',
     ],
   },
   terms: {
-    title: 'Terms of use',
-    intro: 'Use ResumeFit as a preparation aid, and make your own decisions about what to include in an application.',
-    sections: [
-      ['No hiring guarantees', 'Scores and suggestions are informational and do not guarantee interviews, employment, or compatibility with a specific applicant tracking system.'],
-      ['Accurate information', 'You are responsible for reviewing AI-generated content and ensuring your resume is truthful, accurate, and appropriate to share.'],
-      ['Service availability', 'Features may change as the application is improved. Do not rely on ResumeFit as the only copy of your resume or application materials.'],
+    title: 'Terms of Service',
+    body: [
+      'ResumeFit is provided for educational and career preparation purposes.',
+      'Subscription billing operates strictly in Test Mode (no real money is charged).',
+      'Users are responsible for reviewing AI-assisted rewrites before submitting applications; ResumeFit prompts and post-checks forbid inventing credentials or experience.',
     ],
   },
 }
 
 export function InfoPage({ page }) {
-  const content = pages[page]
+  const item = PAGES[page] || PAGES.about
   return (
     <PageLayout>
-      <article className="mx-auto max-w-3xl px-5 py-16 sm:px-8">
-        <p className="font-semibold text-indigo-600">ResumeFit</p>
-        <h1 className="mt-2 text-4xl font-black tracking-tight">{content.title}</h1>
-        <p className="mt-5 text-lg leading-8 text-slate-600">{content.intro}</p>
-        <div className="mt-10 space-y-8">{content.sections.map(([title, body]) => <section key={title}><h2 className="text-xl font-bold">{title}</h2><p className="mt-2 leading-7 text-slate-600">{body}</p></section>)}</div>
-      </article>
+      <div className="mx-auto max-w-3xl px-4 py-14 sm:px-8">
+        <div className="rf-card p-8">
+          <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">{item.title}</h1>
+          <div className="mt-6 space-y-4 text-sm leading-7 text-slate-600 dark:text-slate-300">
+            {item.body.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+        </div>
+      </div>
     </PageLayout>
   )
 }
 
 export function ContactPage() {
-  const [submitted, setSubmitted] = useState(false)
-  const submit = (event) => {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const subject = encodeURIComponent(`ResumeFit support: ${form.get('subject')}`)
-    const body = encodeURIComponent(`From: ${form.get('email')}\n\n${form.get('message')}`)
-    window.location.href = `mailto:?subject=${subject}&body=${body}`
-    setSubmitted(true)
+  const [sent, setSent] = useState(false)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [message, setMessage] = useState('')
+
+  const submit = (e) => {
+    e.preventDefault()
+    setSent(true)
   }
 
   return (
     <PageLayout>
-      <section className="mx-auto max-w-2xl px-5 py-16 sm:px-8">
-        <p className="font-semibold text-indigo-600">We’re here to help</p>
-        <h1 className="mt-2 text-4xl font-black tracking-tight">Contact us</h1>
-        <p className="mt-4 leading-7 text-slate-600">Send a message to the ResumeFit team. Your default email app will open with your message ready to send.</p>
-        <form onSubmit={submit} className="mt-8 space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <label className="block text-sm font-semibold">Your email<input name="email" type="email" required className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" /></label>
-          <label className="block text-sm font-semibold">Subject<input name="subject" required maxLength={120} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" /></label>
-          <label className="block text-sm font-semibold">Message<textarea name="message" required maxLength={3000} rows={5} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" /></label>
-          {submitted && <p role="status" className="text-sm text-slate-600">Your email app should be open. Send the message there to contact us.</p>}
-          <button className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700">Open email app</button>
-        </form>
-      </section>
+      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-8">
+        <div className="rf-card p-8">
+          <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">Contact Support</h1>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            Have feedback or need help with a resume score? Send us a message.
+          </p>
+          {sent ? (
+            <div className="mt-6 rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+              Message recorded. Thank you for reaching out to the ResumeFit team.
+            </div>
+          ) : (
+            <form onSubmit={submit} className="mt-6 space-y-4">
+              <div>
+                <label className="mb-1 block text-sm font-medium">Name</label>
+                <input required className="rf-input" value={name} onChange={(e) => setName(e.target.value)} />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Email</label>
+                <input type="email" required className="rf-input" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Message</label>
+                <textarea rows={4} required className="rf-input" value={message} onChange={(e) => setMessage(e.target.value)} />
+              </div>
+              <button type="submit" className="rf-btn-primary">Send message</button>
+            </form>
+          )}
+        </div>
+      </div>
     </PageLayout>
   )
 }

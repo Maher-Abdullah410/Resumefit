@@ -4,8 +4,10 @@ import os
 import pytest
 
 os.environ.setdefault("JWT_SECRET", "test-secret-test-secret-test-secret-123456")
-os.environ.setdefault("BCRYPT_ROUNDS", "4")      # fast hashing in tests only; production default is 12
+os.environ.setdefault("ENCRYPTION_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+os.environ.setdefault("BCRYPT_ROUNDS", "4")  # fast hashing in tests only; production default is 12
 os.environ.setdefault("COOKIE_SECURE", "true")
+os.environ.setdefault("LOCAL_GATEWAY_SECRET", "test-local-gateway-secret-12345")
 
 DB_URL = os.environ.get("TEST_DATABASE_URL")
 if not DB_URL:
@@ -38,8 +40,10 @@ def _schema():
 
 @pytest.fixture(autouse=True)
 def _clean_tables():
-    with engine.begin() as conn:
-        conn.execute(text("TRUNCATE resume_analyses, refresh_tokens, users RESTART IDENTITY CASCADE"))
+    table_names = ", ".join(t.name for t in reversed(Base.metadata.sorted_tables))
+    if table_names:
+        with engine.begin() as conn:
+            conn.execute(text(f"TRUNCATE {table_names} RESTART IDENTITY CASCADE"))
     yield
 
 
@@ -60,8 +64,9 @@ def client():
             yield s
         finally:
             s.close()
+
     fastapi_app.dependency_overrides[get_db] = _override
-    with TestClient(fastapi_app, base_url="https://testserver") as c:   # https so Secure cookies are sent back
+    with TestClient(fastapi_app, base_url="https://testserver") as c:
         yield c
     fastapi_app.dependency_overrides.clear()
 
@@ -70,9 +75,14 @@ GOOD_PASSWORD = "S3cure!Pass42"
 
 
 def register(client, email="maher@example.com", name="Maher Abdullah", password=GOOD_PASSWORD, consent=True):
-    return client.post("/api/v1/auth/register",
-                       json={"full_name": name, "email": email, "password": password, "consent": consent})
+    return client.post(
+        "/api/v1/auth/register",
+        json={"full_name": name, "email": email, "password": password, "consent": consent},
+    )
 
 
-def login(client, email="maher@example.com", password=GOOD_PASSWORD):
-    return client.post("/api/v1/auth/login", json={"email": email, "password": password})
+def login(client, email="maher@example.com", password=GOOD_PASSWORD, totp_code=None):
+    payload = {"email": email, "password": password}
+    if totp_code is not None:
+        payload["totp_code"] = totp_code
+    return client.post("/api/v1/auth/login", json=payload)

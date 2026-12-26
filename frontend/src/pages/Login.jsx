@@ -1,30 +1,113 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PageLayout } from '../components/SiteLayout.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Login() {
-  const { login } = useAuth(); const nav = useNavigate()
-  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState('')
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [totpCode, setTotpCode] = useState('')
+  const [needsTotp, setNeedsTotp] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
   const submit = async (e) => {
-    e.preventDefault(); setError('')
-    try { await login(email, password); nav('/dashboard') } catch (err) { setError(err.message) }
+    e.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      const data = await login(email, password, needsTotp ? totpCode : null)
+      const fallback = data?.user?.role === 'admin' ? '/admin' : '/dashboard'
+      const next = location.state?.from?.pathname || fallback
+      navigate(next, { replace: true })
+    } catch (err) {
+      if (err.code === 'TOTP_REQUIRED') {
+        setNeedsTotp(true)
+        setError('Enter the 6-digit code from your authenticator app.')
+      } else {
+        setError(err.message)
+      }
+    } finally {
+      setBusy(false)
+    }
   }
+
   return (
     <PageLayout>
-      <main className="mx-auto max-w-md px-5 py-16">
-        <section className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
-          <div className="mb-7 flex rounded-xl bg-slate-100 p-1 text-sm font-semibold"><Link to="/login" className="flex-1 rounded-lg bg-white py-2.5 text-center text-indigo-700 shadow-sm">Log in</Link><Link to="/signup" className="flex-1 rounded-lg py-2.5 text-center text-slate-600 hover:text-indigo-700">Sign up</Link></div>
-          <h1 className="text-2xl font-black">Welcome back</h1><p className="mt-2 text-sm text-slate-600">Log in to review your resume analyses.</p>
+      <div className="mx-auto max-w-md px-4 py-14 sm:px-6">
+        <div className="rf-card p-6 sm:p-8">
+          <h1 className="text-2xl font-black text-slate-900 dark:text-white">Welcome back</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Sign in to access your ATS analyses and Resume Builder drafts.
+          </p>
+
+          {error && (
+            <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+              {error}
+            </p>
+          )}
+
           <form onSubmit={submit} className="mt-6 space-y-4">
-            <label className="block text-sm font-semibold">Email<input className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-            <label className="block text-sm font-semibold">Password<input className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 font-normal outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" type="password" autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
-            {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-            <button className="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-700">Log in</button>
+            <div>
+              <label htmlFor="login-email" className="mb-1 block text-sm font-medium">Email</label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                className="rf-input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+            </div>
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label htmlFor="login-password" className="text-sm font-medium">Password</label>
+                <Link to="/forgot-password" className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+                  Forgot password?
+                </Link>
+              </div>
+              <input
+                id="login-password"
+                type="password"
+                required
+                className="rf-input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            {needsTotp && (
+              <div>
+                <label htmlFor="login-totp" className="mb-1 block text-sm font-medium">2FA Authenticator Code</label>
+                <input
+                  id="login-totp"
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  maxLength={6}
+                  className="rf-input tracking-widest"
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value)}
+                  placeholder="123456"
+                />
+              </div>
+            )}
+            <button type="submit" disabled={busy} className="rf-btn-primary w-full py-3">
+              {busy ? 'Signing in…' : 'Log in'}
+            </button>
           </form>
-          <p className="mt-5 text-center text-sm text-slate-600">New to ResumeFit? <Link className="font-semibold text-indigo-700 hover:underline" to="/signup">Create an account</Link></p>
-        </section>
-      </main>
+
+          <p className="mt-6 text-center text-sm text-slate-600 dark:text-slate-400">
+            New to ResumeFit?{' '}
+            <Link to="/signup" className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+              Create a free account
+            </Link>
+          </p>
+        </div>
+      </div>
     </PageLayout>
   )
 }

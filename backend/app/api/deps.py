@@ -14,11 +14,7 @@ def get_current_user(
     creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: Session = Depends(get_db),
 ) -> User:
-    """Resolve the authenticated user from the Bearer access token.
-
-    Multi-tenancy rule: every tenant-scoped query in later weeks must filter by `current_user.id`.
-    The user id comes only from the signed token, never from the request body or URL.
-    """
+    """Resolve the authenticated user from the Bearer access token."""
     unauthorized = AppError(401, "UNAUTHORIZED", "Missing, invalid, or expired access token.")
     if creds is None or creds.scheme.lower() != "bearer":
         raise unauthorized
@@ -29,4 +25,13 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None:
         raise unauthorized
+    if user.is_suspended:
+        raise AppError(403, "ACCOUNT_SUSPENDED", "This account has been suspended by an administrator.")
     return user
+
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Enforce admin role on every /api/v1/admin endpoint (NFR-29 -> 403 for normal users)."""
+    if current_user.role != "admin":
+        raise AppError(403, "FORBIDDEN", "Administrator privileges are required for this action.")
+    return current_user

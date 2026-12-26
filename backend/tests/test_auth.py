@@ -130,10 +130,12 @@ def test_refresh_rotates_token_and_detects_reuse(client, db):
     second_cookie = client.cookies.get("refresh_token", path="/api/v1/auth")
     assert second_cookie and second_cookie != first_cookie
     # replay the OLD token: must fail and revoke the whole session family
+    client.cookies.clear()
     client.cookies.set("refresh_token", first_cookie, path="/api/v1/auth")
     reuse = client.post("/api/v1/auth/refresh")
     assert reuse.status_code == 401 and reuse.json()["error"]["code"] == "REFRESH_TOKEN_REUSED"
     assert db.scalar(select(RefreshToken.id).where(RefreshToken.revoked_at.is_(None))) is None
+    client.cookies.clear()
     client.cookies.set("refresh_token", second_cookie, path="/api/v1/auth")
     assert client.post("/api/v1/auth/refresh").status_code == 401
 

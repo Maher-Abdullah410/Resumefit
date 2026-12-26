@@ -4,6 +4,7 @@ import pytest
 
 from app.core.errors import AppError
 from app.models.analysis import ResumeAnalysis
+from app.services.encryption_service import decrypt_text
 from tests.conftest import login, register
 
 
@@ -47,7 +48,8 @@ def test_analysis_calculates_and_persists_result(client, db):
     assert result["suggestions"] == ["Add a measurable result to your experience."]
     assert "resume_text" not in result and "job_description" not in result
     saved = db.get(ResumeAnalysis, uuid.UUID(result["id"]))
-    assert saved.resume_text == RESUME and saved.job_description == JOB
+    assert saved.resume_text.startswith("enc:v1:")
+    assert decrypt_text(saved.resume_text) == RESUME and saved.job_description == JOB
     assert saved.suggestions == result["suggestions"]
     history = client.get("/api/v1/analyses", headers={"Authorization": f"Bearer {token}"})
     assert history.status_code == 200 and history.json()[0]["id"] == result["id"]
