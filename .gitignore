@@ -1,6 +1,8 @@
 # secrets and environment
 .env
+.env.local
 *.env.local
+!.env.example
 # python
 __pycache__/
 *.pyc
@@ -15,3 +17,5 @@ dist/
 .vscode/
 .idea/
 .DS_Store
+# vercel
+.vercel/

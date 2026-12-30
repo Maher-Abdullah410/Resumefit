@@ -56,6 +56,16 @@ class Settings(BaseSettings):
     cookie_secure: bool = True              # must stay True outside local development
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    @field_validator("database_url")
+    @classmethod
+    def normalize_database_url(cls, v: str) -> str:
+        url = v.strip()
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://"):]
+        if url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + url[len("postgresql://"):]
+        return url
+
     @field_validator("jwt_secret")
     @classmethod
     def secret_must_be_strong(cls, v: str) -> str:
